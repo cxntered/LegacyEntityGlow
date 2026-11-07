@@ -21,10 +21,16 @@ abstract class WorldRendererMixin_ForceGlow {
     @Shadow @Final private MinecraftClient client;
 
     @Unique private boolean legacyentityglow$outlineVisible;
+    @Unique private boolean legacyentityglow$showSpectatorOutline;
+    @Unique private boolean legacyentityglow$forceSelfGlow;
 
     @Inject(method = "renderEntities", at = @At("HEAD"))
     private void cullOutlinePass(Entity camera, CameraView cameraView, float tickDelta, CallbackInfo ci) {
         legacyentityglow$outlineVisible = ModConfig.enabled.get() && legacyentityglow$hasVisibleGlowingPlayer(cameraView, camera);
+        legacyentityglow$showSpectatorOutline = this.client.player != null
+                && this.client.player.isSpectator()
+                && this.client.options.spectatorOutlines.isPressed();
+        legacyentityglow$forceSelfGlow = ModConfig.forceSelfGlow.get();
     }
 
     @ModifyExpressionValue(method = "isEntityOutline", at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/player/ClientPlayerEntity;isSpectator()Z"))
@@ -39,9 +45,9 @@ abstract class WorldRendererMixin_ForceGlow {
 
     @ModifyExpressionValue(method = "renderEntities", at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/Entity;shouldRender(DDD)Z", ordinal = 1))
     private boolean forceRenderGlow(boolean original, Entity entity, @Local(ordinal = 2) Entity entity3) {
-        boolean showSpectatorOutline = this.client.player.isSpectator() && this.client.options.spectatorOutlines.isPressed();
-        boolean isEntityGlowing = ModConfig.enabled.get() && (((EntityInvoker) entity3).legacyentityglow$getFlag(6) || (ModConfig.forceSelfGlow.get() && entity3 == this.client.player));
-        return original && (isEntityGlowing || showSpectatorOutline);
+        boolean isEntityGlowing = legacyentityglow$outlineVisible && (((EntityInvoker) entity3).legacyentityglow$getFlag(6)
+                || (legacyentityglow$forceSelfGlow && entity3 == this.client.player));
+        return original && (isEntityGlowing || legacyentityglow$showSpectatorOutline);
     }
 
     // only force glow if there is a visible glowing player

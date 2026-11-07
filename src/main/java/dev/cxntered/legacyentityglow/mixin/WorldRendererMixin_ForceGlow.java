@@ -26,7 +26,7 @@ abstract class WorldRendererMixin_ForceGlow {
 
     @Inject(method = "renderEntities", at = @At("HEAD"))
     private void cullOutlinePass(Entity camera, CameraView cameraView, float tickDelta, CallbackInfo ci) {
-        legacyentityglow$outlineVisible = ModConfig.enabled.get() && legacyentityglow$hasVisibleGlowingPlayer(cameraView, camera);
+        legacyentityglow$outlineVisible = ModConfig.enabled.get() && legacyentityglow$hasVisibleGlowingPlayer(cameraView, camera, tickDelta);
         legacyentityglow$showSpectatorOutline = this.client.player != null
                 && this.client.player.isSpectator()
                 && this.client.options.spectatorOutlines.isPressed();
@@ -52,15 +52,21 @@ abstract class WorldRendererMixin_ForceGlow {
 
     // only force glow if there is a visible glowing player
     @Unique
-    private boolean legacyentityglow$hasVisibleGlowingPlayer(CameraView cameraView, Entity camera) {
+    private boolean legacyentityglow$hasVisibleGlowingPlayer(CameraView cameraView, Entity camera, float tickDelta) {
         if (this.client.world == null || this.client.player == null) {
             return false;
         }
 
+        double cameraX = camera.prevX + (camera.x - camera.prevX) * tickDelta;
+        double cameraY = camera.prevY + (camera.y - camera.prevY) * tickDelta;
+        double cameraZ = camera.prevZ + (camera.z - camera.prevZ) * tickDelta;
+
         boolean selfVisible = camera != this.client.player
                 || this.client.options.perspective != 0
                 || this.client.player.isSleeping();
-        if (ModConfig.forceSelfGlow.get() && selfVisible && legacyentityglow$isVisible(this.client.player, cameraView)) {
+        if (ModConfig.forceSelfGlow.get() && selfVisible
+                && this.client.player.shouldRender(cameraX, cameraY, cameraZ)
+                && legacyentityglow$isVisible(this.client.player, cameraView)) {
             return true;
         }
 
@@ -68,7 +74,9 @@ abstract class WorldRendererMixin_ForceGlow {
             if (player == this.client.player && !selfVisible) {
                 continue;
             }
-            if (((EntityInvoker) player).legacyentityglow$getFlag(6) && legacyentityglow$isVisible(player, cameraView)) {
+            if (((EntityInvoker) player).legacyentityglow$getFlag(6)
+                    && player.shouldRender(cameraX, cameraY, cameraZ)
+                    && legacyentityglow$isVisible(player, cameraView)) {
                 return true;
             }
         }

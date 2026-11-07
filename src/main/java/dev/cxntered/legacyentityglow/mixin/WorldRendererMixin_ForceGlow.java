@@ -6,9 +6,11 @@ import dev.cxntered.legacyentityglow.config.ModConfig;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.WorldRenderer;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.player.PlayerEntity;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(WorldRenderer.class)
@@ -17,12 +19,12 @@ abstract class WorldRendererMixin_ForceGlow {
 
     @ModifyExpressionValue(method = "isEntityOutline", at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/player/ClientPlayerEntity;isSpectator()Z"))
     private boolean bypassSpectatorCheck(boolean original) {
-        return original || ModConfig.enabled.get();
+        return original || legacyentityglow$hasVisibleGlowingPlayer();
     }
 
     @ModifyExpressionValue(method = "isEntityOutline", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/option/KeyBinding;isPressed()Z"))
     private boolean bypassKeyPressCheck(boolean original) {
-        return original || ModConfig.enabled.get();
+        return original || legacyentityglow$hasVisibleGlowingPlayer();
     }
 
     @ModifyExpressionValue(method = "renderEntities", at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/Entity;shouldRender(DDD)Z", ordinal = 1))
@@ -30,5 +32,31 @@ abstract class WorldRendererMixin_ForceGlow {
         boolean showSpectatorOutline = this.client.player.isSpectator() && this.client.options.spectatorOutlines.isPressed();
         boolean isEntityGlowing = ModConfig.enabled.get() && (((EntityInvoker) entity3).legacyentityglow$getFlag(6) || (ModConfig.forceSelfGlow.get() && entity3 == this.client.player));
         return original && (isEntityGlowing || showSpectatorOutline);
+    }
+
+    // only force glow if there is a glowing player
+    @Unique
+    private boolean legacyentityglow$hasVisibleGlowingPlayer() {
+        if (!ModConfig.enabled.get() || this.client.world == null || this.client.player == null) {
+            return false;
+        }
+
+        boolean selfVisible = this.client.getCameraEntity() != this.client.player
+                || this.client.options.perspective != 0
+                || this.client.player.isSleeping();
+        if (ModConfig.forceSelfGlow.get() && selfVisible) {
+            return true;
+        }
+
+        for (PlayerEntity player : this.client.world.playerEntities) {
+            if (player == this.client.player && !selfVisible) {
+                continue;
+            }
+            if (((EntityInvoker) player).legacyentityglow$getFlag(6)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

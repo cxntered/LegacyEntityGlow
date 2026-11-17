@@ -1,5 +1,6 @@
 package dev.cxntered.legacyentityglow.mixin;
 
+import com.llamalad7.mixinextras.expression.Expression;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -8,18 +9,16 @@ import com.mojang.blaze3d.platform.GLX;
 import com.mojang.blaze3d.platform.GlStateManager;
 import dev.cxntered.legacyentityglow.config.ModConfig;
 import dev.cxntered.legacyentityglow.util.RenderUtils;
-import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.render.entity.EntityRenderDispatcher;
 import net.minecraft.client.render.entity.EntityRenderer;
 import net.minecraft.client.render.entity.LivingEntityRenderer;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.scoreboard.Team;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(LivingEntityRenderer.class)
 abstract class LivingEntityRendererMixin_RenderGlow<T extends LivingEntity> extends EntityRenderer<T> {
@@ -30,35 +29,21 @@ abstract class LivingEntityRendererMixin_RenderGlow<T extends LivingEntity> exte
         super(entityRenderDispatcher);
     }
 
-    @WrapMethod(method = "method_10257")
-    private boolean setupSolidState(T livingEntity, Operation<Boolean> original) {
-        if (!ModConfig.enabled.get() || !ModConfig.outlineLayers.get()) {
-            return original.call(livingEntity);
-        }
+    @Expression("? = (float) (? >> 16 & 255) / 255.0")
+    @Inject(method = "method_10257", at = @At("MIXINEXTRAS:EXPRESSION"), cancellable = true)
+    private void setupSolidState(T livingEntity, CallbackInfoReturnable<Boolean> cir, @Local int color) {
+        if (!ModConfig.enabled.get() || !ModConfig.outlineLayers.get()) return;
 
         GlStateManager.disableLighting();
         GlStateManager.activeTexture(GLX.lightmapTextureUnit);
         GlStateManager.disableTexture();
         GlStateManager.activeTexture(GLX.textureUnit);
-        return true;
-    }
-
-    @Inject(method = "render(Lnet/minecraft/entity/LivingEntity;DDDFF)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/entity/LivingEntityRenderer;renderModel(Lnet/minecraft/entity/LivingEntity;FFFFFF)V", ordinal = 0))
-    private void setupSolidRendering(T livingEntity, double d, double e, double f, float g, float h, CallbackInfo ci) {
-        if (!ModConfig.enabled.get() || !ModConfig.outlineLayers.get()) return;
-
-        int color = 0xFFFFFF;
-        Team team = (Team) livingEntity.getScoreboardTeam();
-        if (team != null) {
-            String string = TextRenderer.getFormattingOnly(team.getPrefix());
-            if (string.length() >= 2) {
-                color = this.getFontRenderer().getColor(string.charAt(1));
-            }
-        }
 
         RenderUtils.setSolidRendering(true);
         GlStateManager.enableColorMaterial();
         RenderUtils.setupSolidRenderingTextureCombine(color);
+
+        cir.setReturnValue(true);
     }
 
     @WrapOperation(method = "render(Lnet/minecraft/entity/LivingEntity;DDDFF)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/entity/LivingEntityRenderer;renderModel(Lnet/minecraft/entity/LivingEntity;FFFFFF)V", ordinal = 0))

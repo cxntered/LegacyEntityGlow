@@ -25,6 +25,9 @@
   "entrypoints": {
     "init": [
       "dev.cxntered.legacyentityglow.LegacyEntityGlow"
+    ],
+    "oneconfig:toggle": [
+      "dev.cxntered.legacyentityglow.config.OneConfigToggle"
     ]
   },
   "mixins": [

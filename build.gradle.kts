@@ -13,6 +13,7 @@ repositories {
     mavenCentral()
     maven("https://maven.legacyfabric.net/")
     maven("https://pkgs.dev.azure.com/djtheredstoner/DevAuth/_packaging/public/maven/v1")
+    maven("https://repo.polyfrost.org/releases")
 }
 
 dependencies {
@@ -21,6 +22,7 @@ dependencies {
     modImplementation(libs.fabric.loader)
     modRuntimeOnly(libs.devauth)
     ploceus.dependOsl(libs.versions.osl.get())
+    compileOnly(libs.oneconfig.toggles)
 }
 
 tasks.processResources {

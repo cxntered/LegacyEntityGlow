@@ -6,12 +6,14 @@ fabric-loader = "0.19.5"
 legacy-yarn = "1.8.9+build.4"
 devauth = "1.2.2"
 osl = "0.21.0"
+oneconfig-toggles = "1.0.0"
 
 [libraries]
 minecraft = { module = "com.mojang:minecraft", version.ref = "minecraft" }
 legacy-yarn = { module = "net.legacyfabric:legacy-yarn", version.ref = "legacy-yarn" }
 fabric-loader = { module = "net.fabricmc:fabric-loader", version.ref = "fabric-loader" }
 devauth = { module = "me.djtheredstoner:DevAuth-fabric", version.ref = "devauth" }
+oneconfig-toggles = { module = "org.polyfrost.oneconfig:mod-toggles", version.ref = "oneconfig-toggles" }
 
 [plugins]
 fabric-loom = { id = "net.fabricmc.fabric-loom-remap", version.ref = "loom" }

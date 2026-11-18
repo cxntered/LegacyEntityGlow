@@ -6,9 +6,7 @@
     "minVersion": "0.5.0"
   },
   "client": [
-    "ArmorFeatureRendererMixin_FixDyedArmorGlow",
     "EntityInvoker",
-    "ItemRendererMixin_FixTintedItemGlow",
     "LivingEntityRendererMixin_RenderGlow",
     "WorldRendererMixin_ForceGlow"
   ],

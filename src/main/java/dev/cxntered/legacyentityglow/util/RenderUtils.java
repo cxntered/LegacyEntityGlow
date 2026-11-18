@@ -17,10 +17,10 @@ public class RenderUtils {
         COLOR_BUFFER.put(3, (color >> 24 & 0xFF) / 255.0F);
         GL11.glTexEnv(GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_COLOR, COLOR_BUFFER);
         GL11.glTexEnvi(GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GLX.combine);
-        GL11.glTexEnvi(GL11.GL_TEXTURE_ENV, GLX.combineRgb, GLX.constant);
+        GL11.glTexEnvi(GL11.GL_TEXTURE_ENV, GLX.combineRgb, GL11.GL_REPLACE);
         GL11.glTexEnvi(GL11.GL_TEXTURE_ENV, GLX.source0Rgb, GLX.constant);
         GL11.glTexEnvi(GL11.GL_TEXTURE_ENV, GLX.operand0Rgb, GL11.GL_SRC_COLOR);
-        GL11.glTexEnvi(GL11.GL_TEXTURE_ENV, GLX.combineAlpha, GLX.constant);
+        GL11.glTexEnvi(GL11.GL_TEXTURE_ENV, GLX.combineAlpha, GL11.GL_REPLACE);
         GL11.glTexEnvi(GL11.GL_TEXTURE_ENV, GLX.source0Alpha, GLX.textureUnit);
         GL11.glTexEnvi(GL11.GL_TEXTURE_ENV, GLX.operand0Alpha, GL11.GL_SRC_ALPHA);
     }

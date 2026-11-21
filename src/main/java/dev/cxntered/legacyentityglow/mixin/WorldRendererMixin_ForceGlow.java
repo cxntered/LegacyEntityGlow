@@ -1,9 +1,12 @@
 package dev.cxntered.legacyentityglow.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.sugar.Local;
 import dev.cxntered.legacyentityglow.config.ModConfig;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gl.Framebuffer;
+import net.minecraft.client.gl.ShaderEffect;
 import net.minecraft.client.render.CameraView;
 import net.minecraft.client.render.WorldRenderer;
 import net.minecraft.entity.Entity;
@@ -19,40 +22,35 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(WorldRenderer.class)
 abstract class WorldRendererMixin_ForceGlow {
     @Shadow @Final private MinecraftClient client;
+    @Shadow private Framebuffer entityOutlineFramebuffer;
+    @Shadow private ShaderEffect entityOutlineShader;
 
     @Unique private boolean legacyentityglow$outlineVisible;
-    @Unique private boolean legacyentityglow$showSpectatorOutline;
+    @Unique private boolean legacyentityglow$vanillaOutline;
     @Unique private boolean legacyentityglow$forceSelfGlow;
 
     @Inject(method = "renderEntities", at = @At("HEAD"))
-    private void cullOutlinePass(Entity camera, CameraView cameraView, float tickDelta, CallbackInfo ci) {
-        legacyentityglow$outlineVisible = ModConfig.enabled.get() && legacyentityglow$hasVisibleGlowingPlayer(cameraView, camera, tickDelta);
-        legacyentityglow$showSpectatorOutline = this.client.player != null
-                && this.client.player.isSpectator()
-                && this.client.options.spectatorOutlines.isPressed();
+    private void updateOutlineVisibility(Entity camera, CameraView cameraView, float tickDelta, CallbackInfo ci) {
         legacyentityglow$forceSelfGlow = ModConfig.forceSelfGlow.get();
+        legacyentityglow$outlineVisible = ModConfig.enabled.get() && legacyentityglow$hasVisibleGlowingPlayer(camera, cameraView, tickDelta);
     }
 
-    @ModifyExpressionValue(method = "isEntityOutline", at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/player/ClientPlayerEntity;isSpectator()Z"))
-    private boolean bypassSpectatorCheck(boolean original) {
-        return original || legacyentityglow$outlineVisible;
-    }
-
-    @ModifyExpressionValue(method = "isEntityOutline", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/option/KeyBinding;isPressed()Z"))
-    private boolean bypassKeyPressCheck(boolean original) {
-        return original || legacyentityglow$outlineVisible;
+    @ModifyReturnValue(method = "isEntityOutline", at = @At("RETURN"))
+    private boolean forceEntityOutline(boolean original) {
+        legacyentityglow$vanillaOutline = original;
+        return original || (legacyentityglow$outlineVisible
+                && this.entityOutlineFramebuffer != null
+                && this.entityOutlineShader != null);
     }
 
     @ModifyExpressionValue(method = "renderEntities", at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/Entity;shouldRender(DDD)Z", ordinal = 1))
-    private boolean forceRenderGlow(boolean original, Entity entity, @Local(ordinal = 2) Entity entity3) {
-        boolean isEntityGlowing = legacyentityglow$outlineVisible && (((EntityInvoker) entity3).legacyentityglow$getFlag(6)
-                || (legacyentityglow$forceSelfGlow && entity3 == this.client.player));
-        return original && (isEntityGlowing || legacyentityglow$showSpectatorOutline);
+    private boolean filterOutlineEntities(boolean original, @Local(ordinal = 2) Entity entity3) {
+        return original && (legacyentityglow$vanillaOutline || legacyentityglow$isGlowing(entity3));
     }
 
     // only force glow if there is a visible glowing player
     @Unique
-    private boolean legacyentityglow$hasVisibleGlowingPlayer(CameraView cameraView, Entity camera, float tickDelta) {
+    private boolean legacyentityglow$hasVisibleGlowingPlayer(Entity camera, CameraView cameraView, float tickDelta) {
         if (this.client.world == null || this.client.player == null) {
             return false;
         }
@@ -64,17 +62,11 @@ abstract class WorldRendererMixin_ForceGlow {
         boolean selfVisible = camera != this.client.player
                 || this.client.options.perspective != 0
                 || this.client.player.isSleeping();
-        if (ModConfig.forceSelfGlow.get() && selfVisible
-                && this.client.player.shouldRender(cameraX, cameraY, cameraZ)
-                && legacyentityglow$isVisible(this.client.player, cameraView)) {
-            return true;
-        }
 
         for (PlayerEntity player : this.client.world.playerEntities) {
-            if (player == this.client.player && !selfVisible) {
-                continue;
-            }
-            if (((EntityInvoker) player).legacyentityglow$getFlag(6)
+            if (player == this.client.player && !selfVisible) continue;
+
+            if (legacyentityglow$isGlowing(player)
                     && player.shouldRender(cameraX, cameraY, cameraZ)
                     && legacyentityglow$isVisible(player, cameraView)) {
                 return true;
@@ -82,6 +74,12 @@ abstract class WorldRendererMixin_ForceGlow {
         }
 
         return false;
+    }
+
+    @Unique
+    private boolean legacyentityglow$isGlowing(Entity entity) {
+        return ((EntityInvoker) entity).legacyentityglow$getFlag(6)
+                || (legacyentityglow$forceSelfGlow && entity == this.client.player);
     }
 
     @Unique

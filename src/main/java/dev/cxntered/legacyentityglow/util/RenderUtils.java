@@ -6,9 +6,12 @@ import org.lwjgl.opengl.GL11;
 
 import java.nio.FloatBuffer;
 
-public class RenderUtils {
+public final class RenderUtils {
     private static final FloatBuffer COLOR_BUFFER = BufferUtils.createFloatBuffer(4);
-    private static boolean solidRendering = false;
+    private static boolean solidRendering;
+
+    private RenderUtils() {
+    }
 
     public static void setupSolidRenderingTextureCombine(int color) {
         COLOR_BUFFER.put(0, (color >> 16 & 0xFF) / 255.0F);

@@ -103,17 +103,15 @@ public class FlatJsonConfigSerializer implements ConfigSerializer<JsonFile> {
         JsonOptionSerializer<O> serializer = JsonOptionSerializers.get(option.getClass());
         if (serializer == null) {
             throw new IOException("don't know how to serialize option " + option);
-        } else {
-            serializer.serialize(option, settings, json);
         }
+        serializer.serialize(option, settings, json);
     }
 
     private <O extends Option> void deserializeOption(O option, SerializationSettings settings, JsonFile json) throws IOException {
         JsonOptionSerializer<O> serializer = JsonOptionSerializers.get(option.getClass());
         if (serializer == null) {
             throw new IOException("don't know how to deserialize option " + option);
-        } else {
-            serializer.deserialize(option, settings, json);
         }
+        serializer.deserialize(option, settings, json);
     }
 }

@@ -16,6 +16,7 @@ import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
@@ -32,7 +33,7 @@ abstract class LivingEntityRendererMixin_RenderGlow<T extends LivingEntity> exte
     @Expression("? = (float) (? >> 16 & 255) / 255.0")
     @Inject(method = "method_10257", at = @At("MIXINEXTRAS:EXPRESSION"), cancellable = true)
     private void setupSolidState(T livingEntity, CallbackInfoReturnable<Boolean> cir, @Local int color) {
-        if (!ModConfig.enabled.get() || !ModConfig.outlineLayers.get()) return;
+        if (legacyentityglow$outlineLayersDisabled()) return;
 
         GlStateManager.disableLighting();
         GlStateManager.activeTexture(GLX.lightmapTextureUnit);
@@ -50,7 +51,7 @@ abstract class LivingEntityRendererMixin_RenderGlow<T extends LivingEntity> exte
     private void outlineLayers(LivingEntityRenderer<T> instance, T livingEntity, float f, float g, float h, float i, float j, float k, Operation<Void> original, @Local(argsOnly = true, ordinal = 1) float tickDelta) {
         original.call(instance, livingEntity, f, g, h, i, j, k);
 
-        if (!ModConfig.enabled.get() || !ModConfig.outlineLayers.get()) return;
+        if (legacyentityglow$outlineLayersDisabled()) return;
 
         if (!(livingEntity instanceof PlayerEntity player) || !player.isSpectator()) {
             this.renderFeatures(livingEntity, f, g, tickDelta, h, i, j, k);
@@ -63,7 +64,7 @@ abstract class LivingEntityRendererMixin_RenderGlow<T extends LivingEntity> exte
 
     @WrapMethod(method = "method_10259")
     private void tearDownSolidState(Operation<Void> original) {
-        if (!ModConfig.enabled.get() || !ModConfig.outlineLayers.get()) {
+        if (legacyentityglow$outlineLayersDisabled()) {
             original.call();
             return;
         }
@@ -72,5 +73,10 @@ abstract class LivingEntityRendererMixin_RenderGlow<T extends LivingEntity> exte
         GlStateManager.activeTexture(GLX.lightmapTextureUnit);
         GlStateManager.enableTexture();
         GlStateManager.activeTexture(GLX.textureUnit);
+    }
+
+    @Unique
+    private boolean legacyentityglow$outlineLayersDisabled() {
+        return !ModConfig.enabled.get() || !ModConfig.outlineLayers.get();
     }
 }

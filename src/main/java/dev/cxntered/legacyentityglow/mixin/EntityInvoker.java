@@ -7,5 +7,5 @@ import org.spongepowered.asm.mixin.gen.Invoker;
 @Mixin(Entity.class)
 public interface EntityInvoker {
     @Invoker("getFlag")
-    boolean legacyentityglow$getFlag(int i);
+    boolean legacyentityglow$getFlag(int flag);
 }

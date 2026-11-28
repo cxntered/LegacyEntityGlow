@@ -10,7 +10,8 @@
     "EntityInvoker",
     "ItemRendererMixin_SkipGlintInOutline",
     "LivingEntityRendererMixin_RenderGlow",
-    "WorldRendererMixin_ForceGlow"
+    "WorldRendererMixin_ForceGlow",
+    "compat.LegacyDamageTintMixin_OverflowAnimations"
   ],
   "injectors": {
     "defaultRequire": 1

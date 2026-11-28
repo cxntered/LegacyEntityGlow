@@ -47,6 +47,20 @@ abstract class LivingEntityRendererMixin_RenderGlow<T extends LivingEntity> exte
         cir.setReturnValue(true);
     }
 
+    @Inject(method = "method_10252", at = @At("HEAD"), cancellable = true)
+    private void prepareSolidLayer(T livingEntity, float tickDelta, boolean combineTextures, CallbackInfoReturnable<Boolean> cir) {
+        if (!RenderUtils.isSolidRendering()) return;
+
+        // reset the texture state that a previous layer may have changed
+        GlStateManager.activeTexture(GLX.lightmapTextureUnit);
+        GlStateManager.disableTexture();
+        GlStateManager.activeTexture(GLX.textureUnit);
+        GlStateManager.enableTexture();
+
+        // skip vanilla's per-layer overlay so it doesn't change the outline's color
+        cir.setReturnValue(false);
+    }
+
     @WrapOperation(method = "render(Lnet/minecraft/entity/LivingEntity;DDDFF)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/entity/LivingEntityRenderer;renderModel(Lnet/minecraft/entity/LivingEntity;FFFFFF)V", ordinal = 0))
     private void outlineLayers(LivingEntityRenderer<T> instance, T livingEntity, float f, float g, float h, float i, float j, float k, Operation<Void> original, @Local(argsOnly = true, ordinal = 1) float tickDelta) {
         original.call(instance, livingEntity, f, g, h, i, j, k);

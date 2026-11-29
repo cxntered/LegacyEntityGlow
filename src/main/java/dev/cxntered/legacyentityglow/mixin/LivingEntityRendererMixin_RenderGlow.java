@@ -2,7 +2,6 @@ package dev.cxntered.legacyentityglow.mixin;
 
 import com.llamalad7.mixinextras.expression.Expression;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
-import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
@@ -69,31 +68,20 @@ abstract class LivingEntityRendererMixin_RenderGlow<T extends LivingEntity> exte
 
         if (legacyentityglow$outlineLayersDisabled()) return;
 
-        if (!(livingEntity instanceof PlayerEntity player) || !player.isSpectator()) {
-            this.renderFeatures(livingEntity, f, g, tickDelta, h, i, j, k);
+        try {
+            if (!(livingEntity instanceof PlayerEntity player) || !player.isSpectator()) {
+                this.renderFeatures(livingEntity, f, g, tickDelta, h, i, j, k);
+            }
+        } finally {
+            RenderUtils.tearDownSolidRenderingTextureCombine();
+            GlStateManager.disableColorMaterial();
+            RenderUtils.setSolidRendering(false);
         }
-
-        RenderUtils.tearDownSolidRenderingTextureCombine();
-        GlStateManager.disableColorMaterial();
-        RenderUtils.setSolidRendering(false);
     }
 
     @ModifyExpressionValue(method = "renderModel", at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/LivingEntity;isInvisible()Z"))
     private boolean outlineInvisible(boolean original) {
         return original && !this.field_11124;
-    }
-
-    @WrapMethod(method = "method_10259")
-    private void tearDownSolidState(Operation<Void> original) {
-        if (legacyentityglow$outlineLayersDisabled()) {
-            original.call();
-            return;
-        }
-
-        GlStateManager.enableLighting();
-        GlStateManager.activeTexture(GLX.lightmapTextureUnit);
-        GlStateManager.enableTexture();
-        GlStateManager.activeTexture(GLX.textureUnit);
     }
 
     @Unique

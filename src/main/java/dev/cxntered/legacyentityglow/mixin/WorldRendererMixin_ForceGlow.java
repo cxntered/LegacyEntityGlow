@@ -32,7 +32,10 @@ abstract class WorldRendererMixin_ForceGlow {
     @Inject(method = "renderEntities", at = @At("HEAD"))
     private void updateOutlineVisibility(Entity camera, CameraView cameraView, float tickDelta, CallbackInfo ci) {
         legacyentityglow$forceSelfGlow = ModConfig.forceSelfGlow.get();
-        legacyentityglow$outlineVisible = ModConfig.enabled.get() && legacyentityglow$hasVisibleGlowingPlayer(camera, cameraView, tickDelta);
+        legacyentityglow$outlineVisible = ModConfig.enabled.get()
+                && this.entityOutlineFramebuffer != null
+                && this.entityOutlineShader != null
+                && legacyentityglow$hasVisibleGlowingPlayer(camera, cameraView, tickDelta);
     }
 
     @ModifyReturnValue(method = "isEntityOutline", at = @At("RETURN"))

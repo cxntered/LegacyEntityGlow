@@ -1,6 +1,7 @@
 package dev.cxntered.legacyentityglow.mixin;
 
 import com.llamalad7.mixinextras.expression.Expression;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -24,6 +25,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(LivingEntityRenderer.class)
 abstract class LivingEntityRendererMixin_RenderGlow<T extends LivingEntity> extends EntityRenderer<T> {
     @Shadow protected abstract void renderFeatures(T livingEntity, float f, float g, float h, float i, float j, float k, float l);
+    @Shadow protected boolean field_11124;
 
     @SuppressWarnings("unused")
     protected LivingEntityRendererMixin_RenderGlow(EntityRenderDispatcher entityRenderDispatcher) {
@@ -74,6 +76,11 @@ abstract class LivingEntityRendererMixin_RenderGlow<T extends LivingEntity> exte
         RenderUtils.tearDownSolidRenderingTextureCombine();
         GlStateManager.disableColorMaterial();
         RenderUtils.setSolidRendering(false);
+    }
+
+    @ModifyExpressionValue(method = "renderModel", at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/LivingEntity;isInvisible()Z"))
+    private boolean outlineInvisible(boolean original) {
+        return original && !this.field_11124;
     }
 
     @WrapMethod(method = "method_10259")

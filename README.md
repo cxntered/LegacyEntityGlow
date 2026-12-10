@@ -4,7 +4,7 @@
 
 Backports 1.9+'s entity glowing effect to 1.8.9
 
-Inspired by [Microcontroller's EntityGlow mod](https://modrinth.com/mod/entity-glow) and [Biscut's LobbyGlow mod](https://hypixel.net/threads/forge-lobbyglow-v1-0-1-8-9.2048460)
+Inspired by [Microcontroller's Entity Glow mod](https://modrinth.com/mod/entity-glow) and [Biscut's LobbyGlow mod](https://hypixel.net/threads/forge-lobbyglow-v1-0-1-8-9.2048460)
 
 </div>
 

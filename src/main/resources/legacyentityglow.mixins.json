@@ -11,6 +11,7 @@
     "ItemRendererMixin_SkipGlintInOutline",
     "LivingEntityRendererMixin_RenderGlow",
     "WorldRendererMixin_ForceGlow",
+    "compat.EntityInstancingMixin_Argentum",
     "compat.LegacyDamageTintMixin_OverflowAnimations"
   ],
   "injectors": {

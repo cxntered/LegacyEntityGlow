@@ -63,14 +63,14 @@ abstract class LivingEntityRendererMixin_RenderGlow<T extends LivingEntity> exte
     }
 
     @WrapOperation(method = "render(Lnet/minecraft/entity/living/LivingEntity;DDDFF)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/entity/LivingEntityRenderer;renderModel(Lnet/minecraft/entity/living/LivingEntity;FFFFFF)V", ordinal = 0))
-    private void outlineLayers(LivingEntityRenderer<T> instance, T entity, float f, float g, float h, float i, float j, float k, Operation<Void> original, @Local(argsOnly = true, ordinal = 1) float tickDelta) {
-        original.call(instance, entity, f, g, h, i, j, k);
+    private void outlineLayers(LivingEntityRenderer<T> instance, T entity, float walkAnimationProgress, float walkAnimationSpeed, float bob, float yaw, float pitch, float scale, Operation<Void> original, T livingEntity, double dx, double dy, double dz, float entityYaw, float tickDelta) {
+        original.call(instance, entity, walkAnimationProgress, walkAnimationSpeed, bob, yaw, pitch, scale);
 
         if (legacyentityglow$outlineLayersDisabled()) return;
 
         try {
             if (!(entity instanceof PlayerEntity player) || !player.isSpectator()) {
-                this.renderLayers(entity, f, g, tickDelta, h, i, j, k);
+                this.renderLayers(entity, walkAnimationProgress, walkAnimationSpeed, tickDelta, bob, yaw, pitch, scale);
             }
         } finally {
             RenderUtils.tearDownSolidRenderingTextureCombine();

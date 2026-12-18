@@ -10,6 +10,6 @@ public class LegacyEntityGlow implements ModInitializer {
     @Override
     public void init() {
         ConfigSerializers.register(ModConfig.SERIALIZER_TYPE, new FlatJsonConfigSerializer());
-        ConfigManager.register(new ModConfig());
+        ConfigManager.register(ModConfig.INSTANCE);
     }
 }

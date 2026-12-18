@@ -9,6 +9,7 @@ import net.ornithemc.osl.config.api.serdes.SerializerTypes;
 import net.ornithemc.osl.core.api.json.JsonFile;
 
 public class ModConfig extends BaseConfig {
+    public static final ModConfig INSTANCE = new ModConfig();
     public static final FileSerializerType<JsonFile> SERIALIZER_TYPE = SerializerTypes.register("legacyentityglow:flat_json", JsonFile::new);
 
     public static final BooleanOption enabled = new BooleanOption("Enabled", "Enable or disable the mod.", true);

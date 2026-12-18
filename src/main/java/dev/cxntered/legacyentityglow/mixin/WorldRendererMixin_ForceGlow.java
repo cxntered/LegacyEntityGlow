@@ -1,5 +1,7 @@
 package dev.cxntered.legacyentityglow.mixin;
 
+import com.llamalad7.mixinextras.expression.Definition;
+import com.llamalad7.mixinextras.expression.Expression;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.sugar.Local;
@@ -35,15 +37,13 @@ abstract class WorldRendererMixin_ForceGlow {
         legacyentityglow$outlineVisible = ModConfig.enabled.get()
                 && this.entityOutlineRenderTarget != null
                 && this.entityOutline != null
-                && legacyentityglow$hasVisibleGlowingPlayer(camera, culler, tickDelta);
+                && legacyentityglow$hasVisibleGlowingEntity(camera, culler, tickDelta);
     }
 
     @ModifyReturnValue(method = "shouldRenderEntityOutlines", at = @At("RETURN"))
     private boolean forceEntityOutline(boolean original) {
         legacyentityglow$vanillaOutline = original;
-        return original || (legacyentityglow$outlineVisible
-                && this.entityOutlineRenderTarget != null
-                && this.entityOutline != null);
+        return original || legacyentityglow$outlineVisible;
     }
 
     @ModifyExpressionValue(method = "renderEntities", at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/Entity;shouldRender(DDD)Z", ordinal = 1))
@@ -51,9 +51,16 @@ abstract class WorldRendererMixin_ForceGlow {
         return original && (legacyentityglow$vanillaOutline || legacyentityglow$isGlowing(entity));
     }
 
-    // only force glow if there is a visible glowing player
+    @Definition(id = "PlayerEntity", type = PlayerEntity.class)
+    @Expression("? instanceof PlayerEntity")
+    @ModifyExpressionValue(method = "renderEntities", at = @At("MIXINEXTRAS:EXPRESSION"))
+    private boolean allowNonPlayerOutlines(boolean original, @Local(ordinal = 2) Entity entity) {
+        return original || (legacyentityglow$outlineVisible && legacyentityglow$isGlowing(entity));
+    }
+
+    // only force glow if a glowing entity is visible to prevent an unnecessary outline pass
     @Unique
-    private boolean legacyentityglow$hasVisibleGlowingPlayer(Entity camera, Culler culler, float tickDelta) {
+    private boolean legacyentityglow$hasVisibleGlowingEntity(Entity camera, Culler culler, float tickDelta) {
         if (this.minecraft.world == null || this.minecraft.player == null) {
             return false;
         }
@@ -66,12 +73,12 @@ abstract class WorldRendererMixin_ForceGlow {
                 || this.minecraft.options.perspective != 0
                 || this.minecraft.player.isSleeping();
 
-        for (PlayerEntity player : this.minecraft.world.players) {
-            if (player == this.minecraft.player && !selfVisible) continue;
+        for (Entity entity : this.minecraft.world.getEntities()) {
+            if (entity == this.minecraft.player && !selfVisible) continue;
 
-            if (legacyentityglow$isGlowing(player)
-                    && player.shouldRender(cameraX, cameraY, cameraZ)
-                    && legacyentityglow$isVisible(player, culler)) {
+            if (legacyentityglow$isGlowing(entity)
+                    && entity.shouldRender(cameraX, cameraY, cameraZ)
+                    && legacyentityglow$isVisible(entity, culler)) {
                 return true;
             }
         }
@@ -86,9 +93,9 @@ abstract class WorldRendererMixin_ForceGlow {
     }
 
     @Unique
-    private boolean legacyentityglow$isVisible(PlayerEntity player, Culler culler) {
-        return player.ignoreCameraFrustum
-                || culler.isVisible(player.getShape())
-                || player.rider == this.minecraft.player;
+    private boolean legacyentityglow$isVisible(Entity entity, Culler culler) {
+        return entity.ignoreCameraFrustum
+                || culler.isVisible(entity.getShape())
+                || entity.rider == this.minecraft.player;
     }
 }

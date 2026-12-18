@@ -20,7 +20,6 @@ dependencies {
     minecraft(libs.minecraft)
     mappings(libs.legacy.yarn)
     modImplementation(libs.fabric.loader)
-    modRuntimeOnly(libs.devauth)
     ploceus.dependOsl(libs.versions.osl.get())
     compileOnly(libs.oneconfig.toggles)
 }
@@ -44,25 +43,14 @@ tasks.processResources {
 }
 
 loom {
-    afterEvaluate {
-        val mixinJarFile = configurations.runtimeClasspath.get().incoming.artifactView {
-            componentFilter {
-                it is ModuleComponentIdentifier && it.group == "net.fabricmc" && it.module == "sponge-mixin"
-            }
-        }.files.first()
+    runs.named("client") {
+        generateRunConfig = true
+        runDirectory = rootProject.file("run")
 
-        runConfigs.named("client") {
-            generateRunConfig = true
-            preferGradleTask = true
-            runDirectory = rootProject.file("run")
-
-            jvmArguments.add("-XX:+AllowEnhancedClassRedefinition")
-            jvmArguments.add("-javaagent:$mixinJarFile")
-            systemProperties.put("devauth.enabled", "true")
-            systemProperties.put("mixin.debug.export", "true")
-        }
-
-        runConfigs.named("server") { generateRunConfig = false }
+        mixinAgent.set(true)
+        jvmArguments.add("-XX:+AllowEnhancedClassRedefinition")
+        systemProperties.put("devauth.enabled", "true")
+        systemProperties.put("mixin.debug.export", "true")
     }
 
     decompilerOptions.named("vineflower") {
@@ -70,7 +58,7 @@ loom {
     }
 }
 
-// make sure `modrinth.token` and `github.token` are set in your user gradle properties
+// set `modrinth.token` and `github.token` in your user gradle properties
 val modrinthToken: String? = findProperty("modrinth.token")?.toString()
 val githubToken: String? = findProperty("github.token")?.toString()
 

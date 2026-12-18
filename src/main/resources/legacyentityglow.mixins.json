@@ -6,7 +6,7 @@
     "minVersion": "0.5.0"
   },
   "client": [
-    "ArmorFeatureRendererMixin_SkipGlintInOutline",
+    "AbstractArmorLayerMixin_SkipGlintInOutline",
     "EntityInvoker",
     "ItemRendererMixin_SkipGlintInOutline",
     "LivingEntityRendererMixin_RenderGlow",

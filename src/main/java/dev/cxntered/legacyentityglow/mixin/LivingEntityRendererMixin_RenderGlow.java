@@ -5,15 +5,15 @@ import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
-import com.mojang.blaze3d.platform.GLX;
-import com.mojang.blaze3d.platform.GlStateManager;
 import dev.cxntered.legacyentityglow.config.ModConfig;
 import dev.cxntered.legacyentityglow.util.RenderUtils;
 import net.minecraft.client.render.entity.EntityRenderDispatcher;
 import net.minecraft.client.render.entity.EntityRenderer;
 import net.minecraft.client.render.entity.LivingEntityRenderer;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.client.render.platform.GLX;
+import net.minecraft.client.render.platform.GlStateManager;
+import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.entity.living.player.PlayerEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -23,23 +23,23 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(LivingEntityRenderer.class)
 abstract class LivingEntityRendererMixin_RenderGlow<T extends LivingEntity> extends EntityRenderer<T> {
-    @Shadow protected abstract void renderFeatures(T livingEntity, float f, float g, float h, float i, float j, float k, float l);
-    @Shadow protected boolean field_11124;
+    @Shadow protected abstract void renderLayers(T entity, float walkAnimationProgress, float walkAnimationSpeed, float tickDelta, float bob, float yaw, float pitch, float scale);
+    @Shadow protected boolean renderMarker;
 
     @SuppressWarnings("unused")
-    protected LivingEntityRendererMixin_RenderGlow(EntityRenderDispatcher entityRenderDispatcher) {
-        super(entityRenderDispatcher);
+    protected LivingEntityRendererMixin_RenderGlow(EntityRenderDispatcher dispatcher) {
+        super(dispatcher);
     }
 
     @Expression("? = (float) (? >> 16 & 255) / 255.0")
-    @Inject(method = "method_10257", at = @At("MIXINEXTRAS:EXPRESSION"), cancellable = true)
-    private void setupSolidState(T livingEntity, CallbackInfoReturnable<Boolean> cir, @Local int color) {
+    @Inject(method = "setupSolidState", at = @At("MIXINEXTRAS:EXPRESSION"), cancellable = true)
+    private void setupSolidState(T entity, CallbackInfoReturnable<Boolean> cir, @Local int color) {
         if (legacyentityglow$outlineLayersDisabled()) return;
 
         GlStateManager.disableLighting();
-        GlStateManager.activeTexture(GLX.lightmapTextureUnit);
+        GlStateManager.activeTexture(GLX.GL_TEXTURE1);
         GlStateManager.disableTexture();
-        GlStateManager.activeTexture(GLX.textureUnit);
+        GlStateManager.activeTexture(GLX.GL_TEXTURE0);
 
         RenderUtils.setSolidRendering(true);
         GlStateManager.enableColorMaterial();
@@ -48,29 +48,29 @@ abstract class LivingEntityRendererMixin_RenderGlow<T extends LivingEntity> exte
         cir.setReturnValue(true);
     }
 
-    @Inject(method = "method_10252", at = @At("HEAD"), cancellable = true)
-    private void prepareSolidLayer(T livingEntity, float tickDelta, boolean combineTextures, CallbackInfoReturnable<Boolean> cir) {
+    @Inject(method = "setupOverlayColor(Lnet/minecraft/entity/living/LivingEntity;FZ)Z", at = @At("HEAD"), cancellable = true)
+    private void prepareSolidLayer(T entity, float tickDelta, boolean alwaysRender, CallbackInfoReturnable<Boolean> cir) {
         if (!RenderUtils.isSolidRendering()) return;
 
         // reset the texture state that a previous layer may have changed
-        GlStateManager.activeTexture(GLX.lightmapTextureUnit);
+        GlStateManager.activeTexture(GLX.GL_TEXTURE1);
         GlStateManager.disableTexture();
-        GlStateManager.activeTexture(GLX.textureUnit);
+        GlStateManager.activeTexture(GLX.GL_TEXTURE0);
         GlStateManager.enableTexture();
 
         // skip vanilla's per-layer overlay so it doesn't change the outline's color
         cir.setReturnValue(false);
     }
 
-    @WrapOperation(method = "render(Lnet/minecraft/entity/LivingEntity;DDDFF)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/entity/LivingEntityRenderer;renderModel(Lnet/minecraft/entity/LivingEntity;FFFFFF)V", ordinal = 0))
-    private void outlineLayers(LivingEntityRenderer<T> instance, T livingEntity, float f, float g, float h, float i, float j, float k, Operation<Void> original, @Local(argsOnly = true, ordinal = 1) float tickDelta) {
-        original.call(instance, livingEntity, f, g, h, i, j, k);
+    @WrapOperation(method = "render(Lnet/minecraft/entity/living/LivingEntity;DDDFF)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/entity/LivingEntityRenderer;renderModel(Lnet/minecraft/entity/living/LivingEntity;FFFFFF)V", ordinal = 0))
+    private void outlineLayers(LivingEntityRenderer<T> instance, T entity, float f, float g, float h, float i, float j, float k, Operation<Void> original, @Local(argsOnly = true, ordinal = 1) float tickDelta) {
+        original.call(instance, entity, f, g, h, i, j, k);
 
         if (legacyentityglow$outlineLayersDisabled()) return;
 
         try {
-            if (!(livingEntity instanceof PlayerEntity player) || !player.isSpectator()) {
-                this.renderFeatures(livingEntity, f, g, tickDelta, h, i, j, k);
+            if (!(entity instanceof PlayerEntity player) || !player.isSpectator()) {
+                this.renderLayers(entity, f, g, tickDelta, h, i, j, k);
             }
         } finally {
             RenderUtils.tearDownSolidRenderingTextureCombine();
@@ -79,9 +79,9 @@ abstract class LivingEntityRendererMixin_RenderGlow<T extends LivingEntity> exte
         }
     }
 
-    @ModifyExpressionValue(method = "renderModel", at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/LivingEntity;isInvisible()Z"))
+    @ModifyExpressionValue(method = "renderModel", at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/living/LivingEntity;isInvisible()Z"))
     private boolean outlineInvisible(boolean original) {
-        return original && !this.field_11124;
+        return original && !this.renderMarker;
     }
 
     @Unique

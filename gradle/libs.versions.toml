@@ -3,13 +3,13 @@ loom = "1.20-SNAPSHOT"
 mod-publish = "2.2.0"
 minecraft = "1.8.9"
 fabric-loader = "0.19.5"
-legacy-yarn = "1.8.9+build.4"
+feather = "1.8.9+build.2"
 osl = "0.21.0"
 oneconfig-toggles = "1.0.0"
 
 [libraries]
 minecraft = { module = "com.mojang:minecraft", version.ref = "minecraft" }
-legacy-yarn = { module = "net.legacyfabric:legacy-yarn", version.ref = "legacy-yarn" }
+feather = { module = "net.ornithemc:feather-gen2", version.ref = "feather" }
 fabric-loader = { module = "net.fabricmc:fabric-loader", version.ref = "fabric-loader" }
 oneconfig-toggles = { module = "org.polyfrost.oneconfig:mod-toggles", version.ref = "oneconfig-toggles" }
 

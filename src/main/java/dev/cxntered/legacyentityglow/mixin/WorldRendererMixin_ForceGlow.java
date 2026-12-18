@@ -4,13 +4,13 @@ import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.sugar.Local;
 import dev.cxntered.legacyentityglow.config.ModConfig;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.Framebuffer;
-import net.minecraft.client.gl.ShaderEffect;
-import net.minecraft.client.render.CameraView;
-import net.minecraft.client.render.WorldRenderer;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.render.Culler;
+import net.minecraft.client.render.PostChain;
+import net.minecraft.client.render.pipeline.RenderTarget;
+import net.minecraft.client.render.world.WorldRenderer;
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.entity.living.player.PlayerEntity;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -21,57 +21,57 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(WorldRenderer.class)
 abstract class WorldRendererMixin_ForceGlow {
-    @Shadow @Final private MinecraftClient client;
-    @Shadow private Framebuffer entityOutlineFramebuffer;
-    @Shadow private ShaderEffect entityOutlineShader;
+    @Shadow @Final private Minecraft minecraft;
+    @Shadow private RenderTarget entityOutlineRenderTarget;
+    @Shadow private PostChain entityOutline;
 
     @Unique private boolean legacyentityglow$outlineVisible;
     @Unique private boolean legacyentityglow$vanillaOutline;
     @Unique private boolean legacyentityglow$forceSelfGlow;
 
     @Inject(method = "renderEntities", at = @At("HEAD"))
-    private void updateOutlineVisibility(Entity camera, CameraView cameraView, float tickDelta, CallbackInfo ci) {
+    private void updateOutlineVisibility(Entity camera, Culler culler, float tickDelta, CallbackInfo ci) {
         legacyentityglow$forceSelfGlow = ModConfig.forceSelfGlow.get();
         legacyentityglow$outlineVisible = ModConfig.enabled.get()
-                && this.entityOutlineFramebuffer != null
-                && this.entityOutlineShader != null
-                && legacyentityglow$hasVisibleGlowingPlayer(camera, cameraView, tickDelta);
+                && this.entityOutlineRenderTarget != null
+                && this.entityOutline != null
+                && legacyentityglow$hasVisibleGlowingPlayer(camera, culler, tickDelta);
     }
 
-    @ModifyReturnValue(method = "isEntityOutline", at = @At("RETURN"))
+    @ModifyReturnValue(method = "shouldRenderEntityOutlines", at = @At("RETURN"))
     private boolean forceEntityOutline(boolean original) {
         legacyentityglow$vanillaOutline = original;
         return original || (legacyentityglow$outlineVisible
-                && this.entityOutlineFramebuffer != null
-                && this.entityOutlineShader != null);
+                && this.entityOutlineRenderTarget != null
+                && this.entityOutline != null);
     }
 
     @ModifyExpressionValue(method = "renderEntities", at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/Entity;shouldRender(DDD)Z", ordinal = 1))
-    private boolean filterOutlineEntities(boolean original, @Local(ordinal = 2) Entity entity3) {
-        return original && (legacyentityglow$vanillaOutline || legacyentityglow$isGlowing(entity3));
+    private boolean filterOutlineEntities(boolean original, @Local(ordinal = 2) Entity entity) {
+        return original && (legacyentityglow$vanillaOutline || legacyentityglow$isGlowing(entity));
     }
 
     // only force glow if there is a visible glowing player
     @Unique
-    private boolean legacyentityglow$hasVisibleGlowingPlayer(Entity camera, CameraView cameraView, float tickDelta) {
-        if (this.client.world == null || this.client.player == null) {
+    private boolean legacyentityglow$hasVisibleGlowingPlayer(Entity camera, Culler culler, float tickDelta) {
+        if (this.minecraft.world == null || this.minecraft.player == null) {
             return false;
         }
 
-        double cameraX = camera.prevX + (camera.x - camera.prevX) * tickDelta;
-        double cameraY = camera.prevY + (camera.y - camera.prevY) * tickDelta;
-        double cameraZ = camera.prevZ + (camera.z - camera.prevZ) * tickDelta;
+        double cameraX = camera.lastX + (camera.x - camera.lastX) * tickDelta;
+        double cameraY = camera.lastY + (camera.y - camera.lastY) * tickDelta;
+        double cameraZ = camera.lastZ + (camera.z - camera.lastZ) * tickDelta;
 
-        boolean selfVisible = camera != this.client.player
-                || this.client.options.perspective != 0
-                || this.client.player.isSleeping();
+        boolean selfVisible = camera != this.minecraft.player
+                || this.minecraft.options.perspective != 0
+                || this.minecraft.player.isSleeping();
 
-        for (PlayerEntity player : this.client.world.playerEntities) {
-            if (player == this.client.player && !selfVisible) continue;
+        for (PlayerEntity player : this.minecraft.world.players) {
+            if (player == this.minecraft.player && !selfVisible) continue;
 
             if (legacyentityglow$isGlowing(player)
                     && player.shouldRender(cameraX, cameraY, cameraZ)
-                    && legacyentityglow$isVisible(player, cameraView)) {
+                    && legacyentityglow$isVisible(player, culler)) {
                 return true;
             }
         }
@@ -82,13 +82,13 @@ abstract class WorldRendererMixin_ForceGlow {
     @Unique
     private boolean legacyentityglow$isGlowing(Entity entity) {
         return ((EntityInvoker) entity).legacyentityglow$getFlag(6)
-                || (legacyentityglow$forceSelfGlow && entity == this.client.player);
+                || (legacyentityglow$forceSelfGlow && entity == this.minecraft.player);
     }
 
     @Unique
-    private boolean legacyentityglow$isVisible(PlayerEntity player, CameraView cameraView) {
+    private boolean legacyentityglow$isVisible(PlayerEntity player, Culler culler) {
         return player.ignoreCameraFrustum
-                || cameraView.isBoxInFrustum(player.getBoundingBox())
-                || player.rider == this.client.player;
+                || culler.isVisible(player.getShape())
+                || player.rider == this.minecraft.player;
     }
 }

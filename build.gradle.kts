@@ -18,7 +18,7 @@ repositories {
 
 dependencies {
     minecraft(libs.minecraft)
-    mappings(libs.legacy.yarn)
+    mappings(libs.feather)
     modImplementation(libs.fabric.loader)
     ploceus.dependOsl(libs.versions.osl.get())
     compileOnly(libs.oneconfig.toggles)
